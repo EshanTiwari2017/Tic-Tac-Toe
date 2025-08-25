@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic-Tac-Toe</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+    }
+    .container {
+        text-align: center;
+        max-width: 400px;
+        width: 100%;
+    }
+    h1 {
+        margin-bottom: 20px;
+    }
+    .board {
+        display: grid;
+        grid-template-columns: repeat(3, 100px);
+        grid-template-rows: repeat(3, 100px);
+        gap: 5px;
+        margin: 20px auto;
+    }
+    .cell {
+        background: #f0f0f0;
+        border-radius: 8px;
+        font-size: 2.5em;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+    }
+    .cell:hover {
+        background: #e0e0e0;
+    }
+    button {
+        margin: 5px;
+        padding: 10px 20px;
+        font-size: 1em;
+        cursor: pointer;
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Tic-Tac-Toe</h1>
+    <div id="modeSelector">
+        <p>Choose Game Mode</p>
+        <button onclick="setupPvP()">Player vs Player</button>
+        <button onclick="setupPvC()">Player vs Computer</button>
+    </div>
+    <div id="gameArea" style="display:none;">
+        <p id="status"></p>
+        <div class="board" id="board"></div>
+    </div>
+</div>
+
+<script>
+let mode = null;
+let player1 = "Player 1";
+let player2 = "Player 2";
+let currentPlayer = "X";
+let board = Array(9).fill("");
+
+function setupPvP() {
+    mode = "PvP";
+    player1 = prompt("Enter name for Player 1 (X):") || "Player 1";
+    player2 = prompt("Enter name for Player 2 (O):") || "Player 2";
+    startGame();
+}
+
+function setupPvC() {
+    mode = "PvC";
+    player1 = "You";
+    player2 = "Computer";
+    startGame();
+}
+
+function startGame() {
+    board = Array(9).fill("");
+    currentPlayer = "X";
+    document.getElementById("modeSelector").style.display = "none";
+    document.getElementById("gameArea").style.display = "block";
+    document.getElementById("status").textContent = `${player1} (X) vs ${player2} (O)`;
+    renderBoard();
+}
+
+function renderBoard() {
+    const boardDiv = document.getElementById("board");
+    boardDiv.innerHTML = "";
+    board.forEach((cell, idx) => {
+        const cellDiv = document.createElement("div");
+        cellDiv.classList.add("cell");
+        cellDiv.textContent = cell;
+        cellDiv.onclick = () => makeMove(idx);
+        boardDiv.appendChild(cellDiv);
+    });
+}
+
+function makeMove(index) {
+    if (board[index] || checkWinner()) return;
+    board[index] = currentPlayer;
+    renderBoard();
+    if (checkWinner()) {
+        alert(`${currentPlayer === "X" ? player1 : player2} wins!`);
+        askRestart();
+    } else if (!board.includes("")) {
+        alert("It's a draw!");
+        askRestart();
+    } else {
+        switchPlayer();
+        if (mode === "PvC" && currentPlayer === "O") {
+            setTimeout(computerMove, 300);
+        }
+    }
+}
+
+function computerMove() {
+    let bestScore = -Infinity;
+    let move = null;
+    for (let i = 0; i < 9; i++) {
+        if (board[i] === "") {
+            board[i] = "O";
+            let score = minimax(board, false);
+            board[i] = "";
+            if (score > bestScore) {
+                bestScore = score;
+                move = i;
+            }
+        }
+    }
+    if (move !== null) makeMove(move);
+}
+
+function minimax(newBoard, isMaximizing) {
+    if (checkWinnerStatic("O", newBoard)) return 1;
+    if (checkWinnerStatic("X", newBoard)) return -1;
+    if (!newBoard.includes("")) return 0;
+
+    if (isMaximizing) {
+        let bestScore = -Infinity;
+        for (let i = 0; i < 9; i++) {
+            if (newBoard[i] === "") {
+                newBoard[i] = "O";
+                let score = minimax(newBoard, false);
+                newBoard[i] = "";
+                bestScore = Math.max(score, bestScore);
+            }
+        }
+        return bestScore;
+    } else {
+        let bestScore = Infinity;
+        for (let i = 0; i < 9; i++) {
+            if (newBoard[i] === "") {
+                newBoard[i] = "X";
+                let score = minimax(newBoard, true);
+                newBoard[i] = "";
+                bestScore = Math.min(score, bestScore);
+            }
+        }
+        return bestScore;
+    }
+}
+
+function switchPlayer() {
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+}
+
+function checkWinner() {
+    return checkWinnerStatic(currentPlayer, board);
+}
+
+function checkWinnerStatic(player, b) {
+    const patterns = [
+        [0,1,2], [3,4,5], [6,7,8],
+        [0,3,6], [1,4,7], [2,5,8],
+        [0,4,8], [2,4,6]
+    ];
+    return patterns.some(([a,b1,c]) => b[a] === player && b[b1] === player && b[c] === player);
+}
+
+function askRestart() {
+    if (confirm("Do you want to play again?")) {
+        startGame();
+    } else {
+        location.reload();
+    }
+}
+</script>
+</body>
+</html>
